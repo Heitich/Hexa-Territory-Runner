@@ -1,0 +1,1 @@
+- [HexaGoRun architecture](hexagorun-architecture.md) — GPS fitness PWA with H3 hexagon territory; single user (userId=1); profile auto-creates on first GET.

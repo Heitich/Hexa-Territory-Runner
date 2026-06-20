@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HexaGoRun API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: profile
+    description: User profile operations
+  - name: runs
+    description: Running sessions
+  - name: hexagons
+    description: Hexagonal territory
+  - name: goals
+    description: User goals
+  - name: rankings
+    description: Leaderboard rankings
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,319 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /runs:
+    get:
+      operationId: listRuns
+      tags: [runs]
+      summary: List all runs for the user
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, completed, paused]
+      responses:
+        "200":
+          description: List of runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Run"
+    post:
+      operationId: createRun
+      tags: [runs]
+      summary: Start a new run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunInput"
+      responses:
+        "201":
+          description: Run created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+
+  /runs/stats/summary:
+    get:
+      operationId: getRunSummary
+      tags: [runs]
+      summary: Get aggregate stats for the user
+      responses:
+        "200":
+          description: Run statistics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunSummary"
+
+  /runs/stats/weekly:
+    get:
+      operationId: getWeeklyStats
+      tags: [runs]
+      summary: Get weekly run breakdown (last 8 weeks)
+      responses:
+        "200":
+          description: Weekly stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WeeklyStat"
+
+  /runs/{id}:
+    get:
+      operationId: getRun
+      tags: [runs]
+      summary: Get a run by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Run detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateRun
+      tags: [runs]
+      summary: Update a run (finish, pause, add waypoints)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunUpdate"
+      responses:
+        "200":
+          description: Updated run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+    delete:
+      operationId: deleteRun
+      tags: [runs]
+      summary: Delete a run
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /hexagons:
+    get:
+      operationId: listHexagons
+      tags: [hexagons]
+      summary: List all captured hexagons
+      responses:
+        "200":
+          description: Hexagons list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hexagon"
+    post:
+      operationId: captureHexagons
+      tags: [hexagons]
+      summary: Capture a batch of hexagons from a run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HexagonCapture"
+      responses:
+        "201":
+          description: Hexagons captured
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hexagon"
+
+  /hexagons/stats:
+    get:
+      operationId: getHexagonStats
+      tags: [hexagons]
+      summary: Get hexagon territory statistics
+      responses:
+        "200":
+          description: Hexagon stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HexagonStats"
+
+  /goals:
+    get:
+      operationId: listGoals
+      tags: [goals]
+      summary: List all goals for the user
+      responses:
+        "200":
+          description: Goals list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+    post:
+      operationId: createGoal
+      tags: [goals]
+      summary: Create a new goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalInput"
+      responses:
+        "201":
+          description: Goal created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+
+  /goals/{id}:
+    patch:
+      operationId: updateGoal
+      tags: [goals]
+      summary: Update a goal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdate"
+      responses:
+        "200":
+          description: Updated goal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goal"
+    delete:
+      operationId: deleteGoal
+      tags: [goals]
+      summary: Delete a goal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /rankings/weekly:
+    get:
+      operationId: getWeeklyRankings
+      tags: [rankings]
+      summary: Get weekly leaderboard (top 50)
+      responses:
+        "200":
+          description: Weekly rankings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  /rankings/monthly:
+    get:
+      operationId: getMonthlyRankings
+      tags: [rankings]
+      summary: Get monthly leaderboard (top 50)
+      responses:
+        "200":
+          description: Monthly rankings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +355,356 @@ components:
       required:
         - status
 
+    Profile:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        display_name:
+          type: string
+        bio:
+          type: ["string", "null"]
+        avatar_url:
+          type: ["string", "null"]
+        total_distance_km:
+          type: number
+        total_runs:
+          type: integer
+        total_time_seconds:
+          type: integer
+        level:
+          type: integer
+        hexagons_captured:
+          type: integer
+        created_at:
+          type: string
+      required:
+        - id
+        - username
+        - display_name
+        - total_distance_km
+        - total_runs
+        - total_time_seconds
+        - level
+        - hexagons_captured
+        - created_at
+
+    ProfileInput:
+      type: object
+      properties:
+        username:
+          type: string
+        display_name:
+          type: string
+        bio:
+          type: string
+        avatar_url:
+          type: string
+
+    Run:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        status:
+          type: string
+          enum: [active, paused, completed]
+        started_at:
+          type: string
+        ended_at:
+          type: ["string", "null"]
+        distance_km:
+          type: number
+        duration_seconds:
+          type: integer
+        avg_pace_seconds_per_km:
+          type: ["integer", "null"]
+        avg_speed_kmh:
+          type: ["number", "null"]
+        calories:
+          type: ["integer", "null"]
+        route_points:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+        hexagons_captured:
+          type: integer
+        notes:
+          type: ["string", "null"]
+      required:
+        - id
+        - user_id
+        - status
+        - started_at
+        - distance_km
+        - duration_seconds
+        - hexagons_captured
+
+    RoutePoint:
+      type: object
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        timestamp:
+          type: string
+        altitude:
+          type: ["number", "null"]
+      required:
+        - lat
+        - lng
+        - timestamp
+
+    RunInput:
+      type: object
+      properties:
+        started_at:
+          type: string
+        notes:
+          type: string
+
+    RunUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, paused, completed]
+        ended_at:
+          type: string
+        distance_km:
+          type: number
+        duration_seconds:
+          type: integer
+        avg_pace_seconds_per_km:
+          type: integer
+        avg_speed_kmh:
+          type: number
+        calories:
+          type: integer
+        route_points:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+        hexagons_captured:
+          type: integer
+        notes:
+          type: string
+
+    RunSummary:
+      type: object
+      properties:
+        total_runs:
+          type: integer
+        total_distance_km:
+          type: number
+        total_time_seconds:
+          type: integer
+        avg_pace_seconds_per_km:
+          type: ["integer", "null"]
+        current_streak_days:
+          type: integer
+        longest_run_km:
+          type: number
+        best_pace_seconds_per_km:
+          type: ["integer", "null"]
+        this_week_distance_km:
+          type: number
+        this_week_runs:
+          type: integer
+      required:
+        - total_runs
+        - total_distance_km
+        - total_time_seconds
+        - current_streak_days
+        - longest_run_km
+        - this_week_distance_km
+        - this_week_runs
+
+    WeeklyStat:
+      type: object
+      properties:
+        week_start:
+          type: string
+        distance_km:
+          type: number
+        runs:
+          type: integer
+        time_seconds:
+          type: integer
+      required:
+        - week_start
+        - distance_km
+        - runs
+        - time_seconds
+
+    Hexagon:
+      type: object
+      properties:
+        id:
+          type: integer
+        h3_index:
+          type: string
+        user_id:
+          type: integer
+        run_id:
+          type: ["integer", "null"]
+        captured_at:
+          type: string
+        center_lat:
+          type: number
+        center_lng:
+          type: number
+      required:
+        - id
+        - h3_index
+        - user_id
+        - captured_at
+        - center_lat
+        - center_lng
+
+    HexagonCapture:
+      type: object
+      properties:
+        run_id:
+          type: integer
+        hexagons:
+          type: array
+          items:
+            type: object
+            properties:
+              h3_index:
+                type: string
+              center_lat:
+                type: number
+              center_lng:
+                type: number
+            required:
+              - h3_index
+              - center_lat
+              - center_lng
+      required:
+        - hexagons
+
+    HexagonStats:
+      type: object
+      properties:
+        total_captured:
+          type: integer
+        unique_hexagons:
+          type: integer
+        area_covered_km2:
+          type: number
+        most_recent_capture:
+          type: ["string", "null"]
+      required:
+        - total_captured
+        - unique_hexagons
+        - area_covered_km2
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        type:
+          type: string
+          enum: [distance, runs, time, hexagons, streak]
+        period:
+          type: string
+          enum: [daily, weekly, monthly, custom]
+        target_value:
+          type: number
+        current_value:
+          type: number
+        unit:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+          enum: [active, completed, failed]
+        deadline:
+          type: ["string", "null"]
+        created_at:
+          type: string
+      required:
+        - id
+        - user_id
+        - type
+        - period
+        - target_value
+        - current_value
+        - unit
+        - title
+        - status
+        - created_at
+
+    GoalInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [distance, runs, time, hexagons, streak]
+        period:
+          type: string
+          enum: [daily, weekly, monthly, custom]
+        target_value:
+          type: number
+        unit:
+          type: string
+        title:
+          type: string
+        deadline:
+          type: string
+      required:
+        - type
+        - period
+        - target_value
+        - unit
+        - title
+
+    GoalUpdate:
+      type: object
+      properties:
+        current_value:
+          type: number
+        status:
+          type: string
+          enum: [active, completed, failed]
+        target_value:
+          type: number
+
+    RankingEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        user_id:
+          type: integer
+        display_name:
+          type: string
+        avatar_url:
+          type: ["string", "null"]
+        total_distance_km:
+          type: number
+        total_runs:
+          type: integer
+        total_time_seconds:
+          type: integer
+        hexagons_captured:
+          type: integer
+      required:
+        - rank
+        - user_id
+        - display_name
+        - total_distance_km
+        - total_runs
+        - total_time_seconds
+        - hexagons_captured
