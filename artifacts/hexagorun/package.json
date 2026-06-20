@@ -78,6 +78,6 @@
   "dependencies": {
     "h3-js": "^4.4.0",
     "leaflet": "^1.9.4",
-    "react-leaflet": "^5.0.0"
+    "react-leaflet": "^4.2.1"
   }
 }

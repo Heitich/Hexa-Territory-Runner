@@ -1,213 +1,175 @@
 import { useState } from "react";
 import { useTheme } from "@/components/theme-provider";
-import { Moon, Sun, Volume2, Bell, Hexagon, ChevronRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Moon, Sun, Volume2, Bell, Hexagon, ChevronRight, Zap } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { motion } from "framer-motion";
+import { getRank } from "@/lib/game";
+import { useGetProfile } from "@workspace/api-client-react";
 
 const STORAGE_KEY = "hexagorun-settings";
-
-function loadSettings() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
-function saveSettings(s: Record<string, unknown>) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-}
+function loadSettings() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}"); } catch { return {}; } }
+function saveSettings(s: Record<string, unknown>) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+function update(key: string, value: unknown) { saveSettings({ ...loadSettings(), [key]: value }); }
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { data: profile } = useGetProfile();
   const saved = loadSettings();
-
   const [voiceEnabled, setVoiceEnabled] = useState(saved.voiceEnabled ?? true);
-  const [voiceVolume, setVoiceVolume] = useState<number[]>([saved.voiceVolume ?? 80]);
-  const [voiceInterval, setVoiceInterval] = useState(saved.voiceInterval ?? "1");
-  const [notifications, setNotifications] = useState(saved.notifications ?? true);
+  const [volume, setVolume] = useState<number[]>([saved.voiceVolume ?? 80]);
+  const [interval, setInterval] = useState(saved.voiceInterval ?? "1");
+  const [notifs, setNotifs] = useState(saved.notifications ?? true);
 
-  function update(key: string, value: unknown) {
-    const next = { ...loadSettings(), [key]: value };
-    saveSettings(next);
-  }
-
-  function handleVoiceToggle(checked: boolean) {
-    setVoiceEnabled(checked);
-    update("voiceEnabled", checked);
-  }
-
-  function handleVolumeChange(val: number[]) {
-    setVoiceVolume(val);
-    update("voiceVolume", val[0]);
-  }
-
-  function handleIntervalChange(val: string) {
-    setVoiceInterval(val);
-    update("voiceInterval", val);
-  }
-
-  function handleNotificationsToggle(checked: boolean) {
-    setNotifications(checked);
-    update("notifications", checked);
-  }
+  const rank = getRank(profile?.xp ?? 0);
 
   function testVoice() {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance("Teste de voz. Um quilometro. Ritmo cinco minutos. Continue assim!");
-    utter.lang = "pt-BR";
-    utter.volume = voiceVolume[0] / 100;
-    window.speechSynthesis.speak(utter);
+    const u = new SpeechSynthesisUtterance("Teste de voz. Um quilômetro conquistado!");
+    u.lang = "pt-BR"; u.volume = volume[0] / 100;
+    window.speechSynthesis.speak(u);
   }
+
+  const sections = [
+    {
+      title: "Aparência",
+      items: (
+        <div className="flex items-center justify-between p-4">
+          <div className="flex items-center gap-3">
+            {theme === "dark" ? <Moon size={18} className="text-primary" /> : <Sun size={18} className="text-accent" />}
+            <div>
+              <p className="font-display font-bold text-sm text-foreground">Tema</p>
+              <p className="font-display text-xs text-muted-foreground capitalize">{theme === "dark" ? "Dark" : "Light"} mode</p>
+            </div>
+          </div>
+          <div className="flex gap-1.5">
+            {(["dark", "light"] as const).map(t => (
+              <button key={t} onClick={() => setTheme(t)}
+                className={`px-3 py-1.5 rounded-lg font-display text-[10px] uppercase tracking-widest font-bold transition-all ${
+                  theme === t ? "bg-primary text-primary-foreground glow-primary-sm" : "bg-muted text-muted-foreground border border-border"
+                }`}>
+                {t === "dark" ? "Dark" : "Light"}
+              </button>
+            ))}
+          </div>
+        </div>
+      ),
+    },
+    {
+      title: "Voz em corrida",
+      items: (
+        <div className="space-y-0">
+          <div className="flex items-center justify-between p-4 border-b border-border/50">
+            <div className="flex items-center gap-3">
+              <Volume2 size={18} className="text-primary" />
+              <div>
+                <p className="font-display font-bold text-sm text-foreground">Anúncios de voz</p>
+                <p className="font-display text-xs text-muted-foreground">Distância, pace e motivação</p>
+              </div>
+            </div>
+            <Switch checked={voiceEnabled} onCheckedChange={v => { setVoiceEnabled(v); update("voiceEnabled", v); }} />
+          </div>
+
+          {voiceEnabled && (
+            <>
+              <div className="p-4 border-b border-border/50">
+                <div className="flex justify-between mb-2">
+                  <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground">Volume</Label>
+                  <span className="font-display text-xs font-bold text-primary">{volume[0]}%</span>
+                </div>
+                <Slider value={volume} onValueChange={v => { setVolume(v); update("voiceVolume", v[0]); }} min={0} max={100} step={5} className="[&_[role=slider]]:bg-primary [&_[role=slider]]:border-primary" />
+              </div>
+
+              <div className="p-4 border-b border-border/50">
+                <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground block mb-2">Intervalo</Label>
+                <Select value={interval} onValueChange={v => { setInterval(v); update("voiceInterval", v); }}>
+                  <SelectTrigger className="bg-muted border-border font-display text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["0.5", "1", "2", "5"].map(v => (
+                      <SelectItem key={v} value={v} className="font-display text-sm">A cada {v} km</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="p-4">
+                <button onClick={testVoice} className="w-full py-2.5 rounded-xl border border-primary/30 bg-primary/10 font-display text-xs uppercase tracking-widest font-bold text-primary">
+                  Testar Voz
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: "Notificações",
+      items: (
+        <div className="flex items-center justify-between p-4">
+          <div className="flex items-center gap-3">
+            <Bell size={18} className="text-primary" />
+            <div>
+              <p className="font-display font-bold text-sm text-foreground">Push</p>
+              <p className="font-display text-xs text-muted-foreground">Invasões e metas</p>
+            </div>
+          </div>
+          <Switch checked={notifs} onCheckedChange={v => { setNotifs(v); update("notifications", v); }} />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="flex flex-col min-h-screen pb-20">
       <div className="px-5 pt-12 pb-6">
-        <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">App</p>
-        <h1 className="text-3xl font-black text-foreground mt-1">Settings</h1>
+        <p className="font-display text-[11px] uppercase tracking-widest text-muted-foreground mb-0.5">App</p>
+        <h1 className="font-display text-3xl font-black text-foreground">Configurações</h1>
       </div>
 
+      {/* Profile summary */}
+      {profile && (
+        <div className="px-5 mb-6">
+          <div className="game-card rounded-2xl p-4 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center font-display font-black text-lg text-primary">
+              {profile.display_name.slice(0, 2).toUpperCase()}
+            </div>
+            <div className="flex-1">
+              <p className="font-display font-bold text-sm text-foreground">{profile.display_name}</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <Zap size={10} className="text-accent" />
+                <span className="font-display text-xs text-accent font-bold">{profile.xp?.toLocaleString() ?? 0} XP</span>
+                <span className="font-display text-[10px] text-muted-foreground">— {rank.name}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="px-5 space-y-4">
-        {/* Appearance */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2 px-1">Appearance</h2>
-          <Card className="rounded-2xl border-border/50 bg-card">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  {theme === "dark" ? <Moon size={18} className="text-primary" /> : <Sun size={18} className="text-yellow-500" />}
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">Theme</p>
-                    <p className="text-xs text-muted-foreground capitalize">{theme} mode</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    data-testid="button-theme-light"
-                    onClick={() => setTheme("light")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${theme === "light" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                  >
-                    Light
-                  </button>
-                  <button
-                    data-testid="button-theme-dark"
-                    onClick={() => setTheme("dark")}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${theme === "dark" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                  >
-                    Dark
-                  </button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Voice Feedback */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2 px-1">Voice Feedback</h2>
-          <Card className="rounded-2xl border-border/50 bg-card">
-            <CardContent className="p-4 space-y-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Volume2 size={18} className="text-primary" />
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">Voice announcements</p>
-                    <p className="text-xs text-muted-foreground">Distance, pace & motivational messages</p>
-                  </div>
-                </div>
-                <Switch
-                  data-testid="switch-voice"
-                  checked={voiceEnabled}
-                  onCheckedChange={handleVoiceToggle}
-                />
-              </div>
-
-              {voiceEnabled && (
-                <>
-                  <div>
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide flex items-center justify-between">
-                      Volume
-                      <span className="font-semibold text-foreground">{voiceVolume[0]}%</span>
-                    </Label>
-                    <Slider
-                      data-testid="slider-voice-volume"
-                      value={voiceVolume}
-                      onValueChange={handleVolumeChange}
-                      min={0}
-                      max={100}
-                      step={5}
-                      className="mt-2"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-xs text-muted-foreground uppercase tracking-wide">Announcement interval</Label>
-                    <Select value={voiceInterval} onValueChange={handleIntervalChange}>
-                      <SelectTrigger className="mt-1" data-testid="select-voice-interval">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="0.5">Every 0.5 km</SelectItem>
-                        <SelectItem value="1">Every 1 km</SelectItem>
-                        <SelectItem value="2">Every 2 km</SelectItem>
-                        <SelectItem value="5">Every 5 km</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <button
-                    data-testid="button-test-voice"
-                    onClick={testVoice}
-                    className="w-full py-2.5 rounded-xl border border-border text-sm font-semibold text-foreground active:opacity-70 transition-opacity"
-                  >
-                    Test Voice
-                  </button>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Notifications */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2 px-1">Notifications</h2>
-          <Card className="rounded-2xl border-border/50 bg-card">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Bell size={18} className="text-primary" />
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">Push notifications</p>
-                    <p className="text-xs text-muted-foreground">Goal progress & achievements</p>
-                  </div>
-                </div>
-                <Switch data-testid="switch-notifications" checked={notifications} onCheckedChange={handleNotificationsToggle} />
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+        {sections.map((sec, i) => (
+          <motion.div key={sec.title} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
+            <p className="font-display text-[10px] uppercase tracking-widest text-muted-foreground mb-2 px-1">{sec.title}</p>
+            <div className="game-card rounded-2xl overflow-hidden">{sec.items}</div>
+          </motion.div>
+        ))}
 
         {/* About */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2 px-1">About</h2>
-          <Card className="rounded-2xl border-border/50 bg-card">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Hexagon size={20} className="text-primary" />
-                </div>
-                <div>
-                  <p className="font-bold text-foreground">HexaGoRun</p>
-                  <p className="text-xs text-muted-foreground">v1.0.0 — Territory conquest through running</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+          <p className="font-display text-[10px] uppercase tracking-widest text-muted-foreground mb-2 px-1">Sobre</p>
+          <div className="game-card rounded-2xl p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Hexagon size={20} className="text-primary" />
+            </div>
+            <div>
+              <p className="font-display font-bold text-sm text-foreground">HexaGoRun</p>
+              <p className="font-display text-[10px] text-muted-foreground">v2.0 — Territory Conquest</p>
+            </div>
+          </div>
         </motion.div>
       </div>
     </div>

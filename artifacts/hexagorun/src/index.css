@@ -1,7 +1,7 @@
 @import url("https://unpkg.com/leaflet@1.9.4/dist/leaflet.css");
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -57,92 +57,276 @@
   --color-sidebar-accent-border: var(--sidebar-accent-border);
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans: "Rajdhani", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Orbitron", "Rajdhani", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --radius: 0.5rem;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius: 0.375rem;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
 }
 
+/* DARK GAME UI — default always dark */
 :root {
-  --background: 0 0% 98%;
-  --foreground: 240 10% 3.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
-  --card-border: 240 5.9% 90%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  --popover-border: 240 5.9% 90%;
-  --primary: 80 100% 50%;
-  --primary-foreground: 240 5.9% 10%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 80 100% 50%;
-  --chart-1: 80 100% 50%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
+  --background: 228 30% 5%;
+  --foreground: 210 20% 92%;
+  --card: 228 25% 8%;
+  --card-foreground: 210 20% 92%;
+  --card-border: 228 20% 14%;
+  --popover: 228 25% 7%;
+  --popover-foreground: 210 20% 92%;
+  --popover-border: 228 20% 14%;
+
+  /* Teal — primary / own territory */
+  --primary: 182 100% 40%;
+  --primary-foreground: 228 30% 5%;
+  --primary-border: hsl(182 100% 40% / 0.35);
+
+  --secondary: 228 20% 14%;
+  --secondary-foreground: 210 20% 92%;
+  --secondary-border: hsl(228 20% 14%);
+
+  --muted: 228 20% 11%;
+  --muted-foreground: 210 15% 52%;
+  --muted-border: hsl(228 20% 14%);
+
+  /* Gold accent — contested */
+  --accent: 45 100% 52%;
+  --accent-foreground: 228 30% 5%;
+  --accent-border: hsl(45 100% 52% / 0.3);
+
+  /* Red — destructive / rival */
+  --destructive: 350 95% 55%;
+  --destructive-foreground: 210 20% 95%;
+  --destructive-border: hsl(350 95% 55% / 0.3);
+
+  --border: 228 20% 14%;
+  --input: 228 20% 11%;
+  --ring: 182 100% 40%;
+
+  --chart-1: 182 100% 40%;
+  --chart-2: 350 95% 55%;
+  --chart-3: 45 100% 52%;
+  --chart-4: 270 80% 60%;
+  --chart-5: 120 60% 45%;
+
+  --sidebar: 228 30% 4%;
+  --sidebar-foreground: 210 20% 92%;
+  --sidebar-border: 228 20% 12%;
+  --sidebar-primary: 182 100% 40%;
+  --sidebar-primary-foreground: 228 30% 5%;
+  --sidebar-primary-border: hsl(182 100% 40% / 0.35);
+  --sidebar-accent: 228 20% 11%;
+  --sidebar-accent-foreground: 210 20% 92%;
+  --sidebar-accent-border: hsl(228 20% 14%);
+  --sidebar-ring: 182 100% 40%;
 }
 
-.dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 240 3.7% 15.9%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 240 3.7% 15.9%;
-  --primary: 80 100% 50%;
-  --primary-foreground: 240 5.9% 10%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 80 100% 50%;
-  --chart-1: 80 100% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
+.light {
+  --background: 220 20% 96%;
+  --foreground: 228 30% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 228 30% 10%;
+  --card-border: 220 15% 88%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 228 30% 10%;
+  --popover-border: 220 15% 88%;
+  --primary: 182 100% 35%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 15% 92%;
+  --secondary-foreground: 228 30% 10%;
+  --muted: 220 15% 92%;
+  --muted-foreground: 220 10% 45%;
+  --accent: 45 100% 45%;
+  --accent-foreground: 228 30% 5%;
+  --destructive: 350 80% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 15% 85%;
+  --input: 220 15% 90%;
+  --ring: 182 100% 35%;
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
+  * { @apply border-border; }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
   }
-  
-  /* Leaflet dark mode overrides */
-  .dark .leaflet-container {
-    background-color: #1a1b1e;
-  }
-  .dark .leaflet-tile {
-    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
   }
 }
 
-.font-mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+/* ── Utility classes ── */
+.font-display { font-family: var(--font-display); letter-spacing: 0.05em; }
+.font-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Teal glow */
+.glow-primary {
+  box-shadow: 0 0 12px hsl(182 100% 40% / 0.5), 0 0 30px hsl(182 100% 40% / 0.2);
 }
+.glow-primary-sm {
+  box-shadow: 0 0 8px hsl(182 100% 40% / 0.4);
+}
+.text-glow {
+  text-shadow: 0 0 12px hsl(182 100% 40% / 0.8);
+}
+.text-glow-gold {
+  text-shadow: 0 0 10px hsl(45 100% 52% / 0.8);
+}
+.text-glow-red {
+  text-shadow: 0 0 10px hsl(350 95% 55% / 0.8);
+}
+
+/* Scan-line overlay */
+.scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 2px,
+    hsl(228 30% 3% / 0.15) 2px,
+    hsl(228 30% 3% / 0.15) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Game card */
+.game-card {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--card-border));
+  position: relative;
+  overflow: hidden;
+}
+.game-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, hsl(182 100% 40% / 0.04) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Hex ownership colors */
+.hex-own { fill: hsl(182 100% 40% / 0.5); stroke: hsl(182 100% 55%); }
+.hex-rival { fill: hsl(350 95% 55% / 0.45); stroke: hsl(350 95% 65%); }
+.hex-contested { fill: hsl(45 100% 52% / 0.45); stroke: hsl(45 100% 65%); }
+.hex-neutral { fill: hsl(228 20% 18% / 0.5); stroke: hsl(228 20% 30%); }
+
+/* Gradient borders */
+.border-gradient-primary {
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+}
+.border-gradient-primary::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, hsl(182 100% 40%), hsl(228 20% 14%));
+  z-index: -1;
+}
+
+/* XP bar */
+.xp-bar {
+  background: hsl(228 20% 11%);
+  border: 1px solid hsl(228 20% 18%);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, hsl(182 100% 35%), hsl(182 100% 55%));
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.xp-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, hsl(0 0% 100% / 0.25) 50%, transparent 100%);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Rank badge */
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 700;
+  border: 1px solid;
+}
+
+/* Leaflet dark overrides */
+.leaflet-container {
+  background: hsl(228 30% 4%) !important;
+  font-family: var(--font-sans) !important;
+}
+.leaflet-tile {
+  filter: brightness(0.35) saturate(0.5) hue-rotate(180deg) invert(1) !important;
+}
+.leaflet-control-attribution,
+.leaflet-control-zoom {
+  display: none !important;
+}
+
+/* Pulse animation for active GPS */
+@keyframes pulse-ring {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.pulse-ring::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid hsl(182 100% 40%);
+  animation: pulse-ring 1.5s ease-out infinite;
+}
+
+/* Bottom nav blur */
+.nav-blur {
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Hex conquest animation */
+@keyframes hex-flash {
+  0% { opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+.hex-conquering { animation: hex-flash 0.4s ease-out; }
+
+/* Corner decorations for game panels */
+.corner-decoration {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+}
+.corner-tl { top: 0; left: 0; border-top: 2px solid hsl(182 100% 40%); border-left: 2px solid hsl(182 100% 40%); }
+.corner-tr { top: 0; right: 0; border-top: 2px solid hsl(182 100% 40%); border-right: 2px solid hsl(182 100% 40%); }
+.corner-bl { bottom: 0; left: 0; border-bottom: 2px solid hsl(182 100% 40%); border-left: 2px solid hsl(182 100% 40%); }
+.corner-br { bottom: 0; right: 0; border-bottom: 2px solid hsl(182 100% 40%); border-right: 2px solid hsl(182 100% 40%); }

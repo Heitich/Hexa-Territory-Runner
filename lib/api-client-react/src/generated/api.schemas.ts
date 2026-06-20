@@ -21,7 +21,10 @@ export interface Profile {
   total_runs: number;
   total_time_seconds: number;
   level: number;
+  xp: number;
+  rank: string;
   hexagons_captured: number;
+  hexagons_owned: number;
   created_at: string;
 }
 

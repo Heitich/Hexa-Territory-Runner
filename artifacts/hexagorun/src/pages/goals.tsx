@@ -1,104 +1,86 @@
 import { useState } from "react";
-import {
-  useListGoals,
-  useCreateGoal,
-  useDeleteGoal,
-  getListGoalsQueryKey,
-  type ListGoalsQueryResult,
-} from "@workspace/api-client-react";
+import { useListGoals, useCreateGoal, useDeleteGoal, getListGoalsQueryKey, type ListGoalsQueryResult } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, CheckCircle2, Target, TrendingUp, Clock, Hexagon, Flame } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Plus, Trash2, CheckCircle2, Target, TrendingUp, Clock, Hexagon, Flame, Zap, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 type GoalItem = ListGoalsQueryResult[number];
 
 const goalIcons: Record<string, React.ElementType> = {
-  distance: TrendingUp,
-  runs: Target,
-  time: Clock,
-  hexagons: Hexagon,
-  streak: Flame,
+  distance: TrendingUp, runs: Target, time: Clock, hexagons: Hexagon, streak: Flame,
 };
-
 const goalColors: Record<string, string> = {
-  distance: "text-primary",
-  runs: "text-blue-500",
-  time: "text-purple-500",
-  hexagons: "text-primary",
-  streak: "text-orange-500",
+  distance: "text-primary bg-primary/15", runs: "text-blue-400 bg-blue-400/15",
+  time: "text-purple-400 bg-purple-400/15", hexagons: "text-primary bg-primary/15",
+  streak: "text-orange-400 bg-orange-400/15",
 };
+const goalUnits: Record<string, string> = {
+  distance: "km", runs: "corridas", time: "horas", hexagons: "hexágonos", streak: "dias",
+};
+const goalTypeLabels: Record<string, string> = {
+  distance: "Distância", runs: "Corridas", time: "Tempo", hexagons: "Hexágonos", streak: "Sequência",
+};
+const XP_REWARD = 200;
 
-function GoalCard({ goal, onDelete }: { goal: GoalItem; onDelete: (id: number) => void }) {
-  const progress = Math.min((goal.current_value / goal.target_value) * 100, 100);
+function GoalCard({ goal, onDelete }: { goal: GoalItem; onDelete: () => void }) {
   const Icon = goalIcons[goal.type] ?? Target;
-  const color = goalColors[goal.type] ?? "text-primary";
-  const isComplete = goal.status === "completed" || progress >= 100;
+  const colorClass = goalColors[goal.type] ?? "text-primary bg-primary/15";
+  const pct = goal.target_value > 0 ? Math.min(100, (goal.current_value / goal.target_value) * 100) : 0;
+  const done = goal.status === "completed";
 
   return (
-    <Card className={`rounded-2xl border-border/50 bg-card ${isComplete ? "opacity-70" : ""}`} data-testid={`card-goal-${goal.id}`}>
-      <CardContent className="p-4">
-        <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
-            {isComplete ? <CheckCircle2 size={20} className="text-primary" /> : <Icon size={20} className={color} />}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <p className="font-bold text-foreground text-sm leading-snug">{goal.title}</p>
-              <button
-                data-testid={`button-delete-goal-${goal.id}`}
-                onClick={() => onDelete(goal.id)}
-                className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 p-0.5"
-              >
+    <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
+      className={`game-card rounded-2xl p-4 relative overflow-hidden ${done ? "border-primary/30" : "border-border/50"}`}>
+      {done && <div className="absolute inset-0 bg-primary/5 pointer-events-none" />}
+
+      <div className="flex items-start gap-3 mb-3">
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${colorClass}`}>
+          {done ? <CheckCircle2 size={18} /> : <Icon size={18} />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between">
+            <p className={`font-display font-bold text-sm ${done ? "text-primary" : "text-foreground"}`}>{goal.title}</p>
+            <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+              {done && (
+                <div className="flex items-center gap-0.5">
+                  <Zap size={10} className="text-accent" />
+                  <span className="font-display text-[10px] font-bold text-accent">+{XP_REWARD}</span>
+                </div>
+              )}
+              <button onClick={onDelete} className="text-muted-foreground hover:text-destructive transition-colors p-1">
                 <Trash2 size={14} />
               </button>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5 capitalize">{goal.period} &middot; {goal.type}</p>
-            <div className="mt-3">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs text-muted-foreground">
-                  {goal.current_value} / {goal.target_value} {goal.unit}
-                </span>
-                <span className="text-xs font-semibold text-foreground">{Math.round(progress)}%</span>
-              </div>
-              <Progress value={progress} className="h-1.5" />
-            </div>
           </div>
+          <p className="font-display text-xs text-muted-foreground mt-0.5 uppercase tracking-wide">
+            {goalTypeLabels[goal.type]} · {goal.period}
+          </p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="xp-bar h-2 mb-2" style={done ? { background: "hsl(182 100% 40% / 0.2)" } : {}}>
+        <div
+          className="xp-bar-fill"
+          style={{
+            width: `${pct}%`,
+            background: done
+              ? "linear-gradient(90deg, hsl(182,100%,35%), hsl(182,100%,55%))"
+              : "linear-gradient(90deg, hsl(182,100%,25%), hsl(182,100%,45%))",
+          }}
+        />
+      </div>
+      <div className="flex justify-between items-center">
+        <span className="font-display text-[10px] text-muted-foreground">{goal.current_value} / {goal.target_value} {goalUnits[goal.type]}</span>
+        <span className={`font-display text-[10px] font-bold ${done ? "text-primary" : "text-muted-foreground"}`}>{Math.round(pct)}%</span>
+      </div>
+    </motion.div>
   );
 }
-
-const GOAL_TYPES = [
-  { value: "distance", label: "Distance (km)" },
-  { value: "runs", label: "Number of Runs" },
-  { value: "time", label: "Time (minutes)" },
-  { value: "hexagons", label: "Hexagons" },
-  { value: "streak", label: "Running Streak (days)" },
-];
-
-const GOAL_PERIODS = [
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "custom", label: "Custom" },
-];
-
-const DEFAULT_UNITS: Record<string, string> = {
-  distance: "km",
-  runs: "runs",
-  time: "minutes",
-  hexagons: "hexagons",
-  streak: "days",
-};
 
 export default function GoalsPage() {
   const { data: goals, isLoading } = useListGoals();
@@ -109,143 +91,131 @@ export default function GoalsPage() {
   const [form, setForm] = useState({ type: "distance", period: "weekly", target: "", title: "" });
 
   function handleDelete(id: number) {
-    deleteGoal.mutate({ id }, {
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: getListGoalsQueryKey() }),
-    });
+    deleteGoal.mutate({ id }, { onSuccess: () => queryClient.invalidateQueries({ queryKey: getListGoalsQueryKey() }) });
   }
 
   function handleCreate() {
-    if (!form.title || !form.target) return;
-    createGoal.mutate(
-      {
-        data: {
-          type: form.type as "distance" | "runs" | "time" | "hexagons" | "streak",
-          period: form.period as "daily" | "weekly" | "monthly" | "custom",
-          target_value: parseFloat(form.target),
-          unit: DEFAULT_UNITS[form.type] ?? "units",
-          title: form.title,
-        },
+    const unit = goalUnits[form.type];
+    const title = form.title || `${goalTypeLabels[form.type]} · ${form.target} ${unit}`;
+    createGoal.mutate({
+      data: {
+        type: form.type as GoalItem["type"],
+        period: form.period as GoalItem["period"],
+        target_value: parseFloat(form.target),
+        unit,
+        title,
       },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListGoalsQueryKey() });
-          setOpen(false);
-          setForm({ type: "distance", period: "weekly", target: "", title: "" });
-        },
-      }
-    );
+    }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListGoalsQueryKey() });
+        setOpen(false);
+        setForm({ type: "distance", period: "weekly", target: "", title: "" });
+      },
+    });
   }
 
-  const activeGoals = goals?.filter((g) => g.status === "active") ?? [];
-  const completedGoals = goals?.filter((g) => g.status !== "active") ?? [];
+  const active = goals?.filter(g => g.status === "active") ?? [];
+  const completed = goals?.filter(g => g.status === "completed") ?? [];
 
   return (
     <div className="flex flex-col min-h-screen pb-20">
-      <div className="px-5 pt-12 pb-6 flex items-start justify-between">
+      <div className="px-5 pt-12 pb-4 flex items-center justify-between">
         <div>
-          <p className="text-muted-foreground text-sm font-medium tracking-widest uppercase">Your</p>
-          <h1 className="text-3xl font-black text-foreground mt-1">Goals</h1>
+          <p className="font-display text-[11px] uppercase tracking-widest text-muted-foreground mb-0.5">Suas</p>
+          <h1 className="font-display text-3xl font-black text-foreground">Metas</h1>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <button data-testid="button-add-goal" className="mt-4 w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/30 active:scale-95 transition-transform">
-              <Plus size={20} />
+            <button className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground glow-primary-sm">
+              <Plus size={20} strokeWidth={2.5} />
             </button>
           </DialogTrigger>
-          <DialogContent className="rounded-2xl mx-4">
+          <DialogContent className="bg-card border-border/60 rounded-3xl mx-4">
             <DialogHeader>
-              <DialogTitle>New Goal</DialogTitle>
+              <DialogTitle className="font-display font-black text-foreground">Nova Meta</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-2">
               <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Goal Name</Label>
-                <Input
-                  data-testid="input-goal-title"
-                  placeholder="e.g. Run 30km this week"
-                  value={form.title}
-                  onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Type</Label>
+                <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground block mb-1.5">Tipo</Label>
                 <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v }))}>
-                  <SelectTrigger className="mt-1" data-testid="select-goal-type">
+                  <SelectTrigger className="bg-muted border-border font-display text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {GOAL_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                    {Object.entries(goalTypeLabels).map(([v, l]) => (
+                      <SelectItem key={v} value={v} className="font-display text-sm">{l}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Period</Label>
+                <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground block mb-1.5">Período</Label>
                 <Select value={form.period} onValueChange={v => setForm(f => ({ ...f, period: v }))}>
-                  <SelectTrigger className="mt-1" data-testid="select-goal-period">
+                  <SelectTrigger className="bg-muted border-border font-display text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {GOAL_PERIODS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+                    {[["daily","Diário"],["weekly","Semanal"],["monthly","Mensal"],["custom","Personalizado"]].map(([v,l]) => (
+                      <SelectItem key={v} value={v} className="font-display text-sm">{l}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground uppercase tracking-wide">Target ({DEFAULT_UNITS[form.type]})</Label>
-                <Input
-                  data-testid="input-goal-target"
-                  type="number"
-                  placeholder="e.g. 30"
-                  value={form.target}
-                  onChange={e => setForm(f => ({ ...f, target: e.target.value }))}
-                  className="mt-1"
-                />
+                <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground block mb-1.5">
+                  Meta ({goalUnits[form.type]})
+                </Label>
+                <Input value={form.target} onChange={e => setForm(f => ({ ...f, target: e.target.value }))}
+                  type="number" placeholder="Ex: 30" className="bg-muted border-border font-display text-sm" />
               </div>
-              <Button
-                data-testid="button-create-goal"
+              <div>
+                <Label className="font-display text-[10px] uppercase tracking-widest text-muted-foreground block mb-1.5">Título (opcional)</Label>
+                <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                  placeholder="Nome da meta..." className="bg-muted border-border font-display text-sm" />
+              </div>
+              <button
                 onClick={handleCreate}
-                disabled={createGoal.isPending}
-                className="w-full"
+                disabled={!form.target || createGoal.isPending}
+                className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-display text-sm uppercase tracking-widest font-bold disabled:opacity-50 glow-primary-sm"
               >
-                {createGoal.isPending ? "Creating..." : "Create Goal"}
-              </Button>
+                {createGoal.isPending ? "Criando..." : "Criar Meta"}
+              </button>
             </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="px-5">
+      <div className="px-5 space-y-2">
         {isLoading ? (
-          <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
-        ) : activeGoals.length === 0 && completedGoals.length === 0 ? (
-          <div className="text-center py-16">
-            <Target size={40} className="text-muted-foreground mx-auto mb-3" />
-            <p className="text-foreground font-bold">No goals yet</p>
-            <p className="text-muted-foreground text-sm mt-1 mb-4">Set your first goal to stay motivated!</p>
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)
+        ) : active.length === 0 && completed.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+              <Target size={28} className="text-primary" />
+            </div>
+            <p className="font-display font-bold text-base text-foreground">Sem metas ainda</p>
+            <p className="font-display text-xs text-muted-foreground mt-1 uppercase tracking-wide">Crie sua primeira meta!</p>
           </div>
         ) : (
           <>
-            {activeGoals.length > 0 && (
+            {active.length > 0 && (
               <>
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest mb-3">Active</h2>
-                <div className="space-y-3 mb-6">
-                  {activeGoals.map((goal, i) => (
-                    <motion.div key={goal.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                      <GoalCard goal={goal} onDelete={handleDelete} />
-                    </motion.div>
+                <p className="font-display text-[10px] uppercase tracking-widest text-muted-foreground pt-2 px-1">Ativas</p>
+                <AnimatePresence>
+                  {active.map(g => (
+                    <GoalCard key={g.id} goal={g} onDelete={() => handleDelete(g.id)} />
                   ))}
-                </div>
+                </AnimatePresence>
               </>
             )}
-            {completedGoals.length > 0 && (
+            {completed.length > 0 && (
               <>
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest mb-3">Completed</h2>
-                <div className="space-y-3">
-                  {completedGoals.map((goal, i) => (
-                    <motion.div key={goal.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-                      <GoalCard goal={goal} onDelete={handleDelete} />
-                    </motion.div>
+                <p className="font-display text-[10px] uppercase tracking-widest text-muted-foreground pt-4 px-1">Concluídas</p>
+                <AnimatePresence>
+                  {completed.map(g => (
+                    <GoalCard key={g.id} goal={g} onDelete={() => handleDelete(g.id)} />
                   ))}
-                </div>
+                </AnimatePresence>
               </>
             )}
           </>

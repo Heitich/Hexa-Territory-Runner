@@ -12,7 +12,10 @@ export const profilesTable = pgTable("profiles", {
   totalRuns: integer("total_runs").notNull().default(0),
   totalTimeSeconds: integer("total_time_seconds").notNull().default(0),
   level: integer("level").notNull().default(1),
+  xp: integer("xp").notNull().default(0),
+  rank: text("rank").notNull().default("Iniciante"),
   hexagonsCaptured: integer("hexagons_captured").notNull().default(0),
+  hexagonsOwned: integer("hexagons_owned").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

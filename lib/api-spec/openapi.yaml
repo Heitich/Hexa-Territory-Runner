@@ -376,7 +376,13 @@ components:
           type: integer
         level:
           type: integer
+        xp:
+          type: integer
+        rank:
+          type: string
         hexagons_captured:
+          type: integer
+        hexagons_owned:
           type: integer
         created_at:
           type: string
@@ -388,7 +394,10 @@ components:
         - total_runs
         - total_time_seconds
         - level
+        - xp
+        - rank
         - hexagons_captured
+        - hexagons_owned
         - created_at
 
     ProfileInput:

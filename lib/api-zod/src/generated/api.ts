@@ -29,7 +29,10 @@ export const GetProfileResponse = zod.object({
   "total_runs": zod.number(),
   "total_time_seconds": zod.number(),
   "level": zod.number(),
+  "xp": zod.number(),
+  "rank": zod.string(),
   "hexagons_captured": zod.number(),
+  "hexagons_owned": zod.number(),
   "created_at": zod.string()
 })
 
@@ -54,7 +57,10 @@ export const UpdateProfileResponse = zod.object({
   "total_runs": zod.number(),
   "total_time_seconds": zod.number(),
   "level": zod.number(),
+  "xp": zod.number(),
+  "rank": zod.string(),
   "hexagons_captured": zod.number(),
+  "hexagons_owned": zod.number(),
   "created_at": zod.string()
 })
 
