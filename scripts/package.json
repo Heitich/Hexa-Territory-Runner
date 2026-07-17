@@ -10,10 +10,12 @@
   },
   "dependencies": {
     "@workspace/db": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "^0.45.2",
+    "pg": "^8.13.3"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/pg": "^8.11.0",
     "tsx": "catalog:"
   }
 }

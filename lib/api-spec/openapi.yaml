@@ -2,23 +2,25 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: HexaGoRun API
+  description: Call of Running MMORPG API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
-  - name: profile
-    description: User profile operations
-  - name: runs
-    description: Running sessions
-  - name: hexagons
-    description: Hexagonal territory
-  - name: goals
-    description: User goals
+  - name: players
+  - name: guilds
+  - name: territories
+  - name: wars
+  - name: seasons
+  - name: marketplace
+  - name: achievements
+  - name: events
+  - name: social
   - name: rankings
-    description: Leaderboard rankings
+  - name: notifications
+  - name: anticheat
+
 paths:
   /healthz:
     get:
@@ -33,296 +35,804 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
-  /profile:
+  # ─── PLAYERS ─────────────────────────────────────────────────────────────
+  /players:
     get:
-      operationId: getProfile
-      tags: [profile]
-      summary: Get current user profile
-      responses:
-        "200":
-          description: User profile
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Profile"
-        "404":
-          description: Not found
-    patch:
-      operationId: updateProfile
-      tags: [profile]
-      summary: Update user profile
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ProfileInput"
-      responses:
-        "200":
-          description: Updated profile
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Profile"
-
-  /runs:
-    get:
-      operationId: listRuns
-      tags: [runs]
-      summary: List all runs for the user
+      operationId: listPlayers
+      tags: [players]
+      summary: List players
       parameters:
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 20
-        - in: query
-          name: offset
-          schema:
-            type: integer
-            default: 0
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [active, completed, paused]
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: search
+          in: query
+          schema: { type: string }
       responses:
         "200":
-          description: List of runs
+          description: OK
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Run"
+                  $ref: "#/components/schemas/Player"
     post:
-      operationId: createRun
-      tags: [runs]
-      summary: Start a new run
+      operationId: createPlayer
+      tags: [players]
+      summary: Register player
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RunInput"
+              $ref: "#/components/schemas/PlayerInput"
       responses:
         "201":
-          description: Run created
+          description: Created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Run"
+                $ref: "#/components/schemas/Player"
 
-  /runs/stats/summary:
+  /players/{id}:
     get:
-      operationId: getRunSummary
-      tags: [runs]
-      summary: Get aggregate stats for the user
-      responses:
-        "200":
-          description: Run statistics summary
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RunSummary"
-
-  /runs/stats/weekly:
-    get:
-      operationId: getWeeklyStats
-      tags: [runs]
-      summary: Get weekly run breakdown (last 8 weeks)
-      responses:
-        "200":
-          description: Weekly stats
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/WeeklyStat"
-
-  /runs/{id}:
-    get:
-      operationId: getRun
-      tags: [runs]
-      summary: Get a run by ID
+      operationId: getPlayer
+      tags: [players]
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
       responses:
         "200":
-          description: Run detail
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Run"
-        "404":
-          description: Not found
+                $ref: "#/components/schemas/Player"
     patch:
-      operationId: updateRun
-      tags: [runs]
-      summary: Update a run (finish, pause, add waypoints)
+      operationId: updatePlayer
+      tags: [players]
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RunUpdate"
+              $ref: "#/components/schemas/PlayerUpdate"
       responses:
         "200":
-          description: Updated run
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Run"
-    delete:
-      operationId: deleteRun
-      tags: [runs]
-      summary: Delete a run
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-      responses:
-        "204":
-          description: Deleted
+                $ref: "#/components/schemas/Player"
 
-  /hexagons:
+  /players/{id}/stats:
     get:
-      operationId: listHexagons
-      tags: [hexagons]
-      summary: List all captured hexagons
+      operationId: getPlayerStats
+      tags: [players]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       responses:
         "200":
-          description: Hexagons list
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerStats"
+
+  /players/{id}/location:
+    post:
+      operationId: updatePlayerLocation
+      tags: [players]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationResult"
+
+  # ─── GUILDS ───────────────────────────────────────────────────────────────
+  /guilds:
+    get:
+      operationId: listGuilds
+      tags: [guilds]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: region
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Hexagon"
+                  $ref: "#/components/schemas/Guild"
     post:
-      operationId: captureHexagons
-      tags: [hexagons]
-      summary: Capture a batch of hexagons from a run
+      operationId: createGuild
+      tags: [guilds]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/HexagonCapture"
+              $ref: "#/components/schemas/GuildInput"
       responses:
         "201":
-          description: Hexagons captured
+          description: Created
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Hexagon"
+                $ref: "#/components/schemas/Guild"
 
-  /hexagons/stats:
+  /guilds/{id}:
     get:
-      operationId: getHexagonStats
-      tags: [hexagons]
-      summary: Get hexagon territory statistics
+      operationId: getGuild
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       responses:
         "200":
-          description: Hexagon stats
+          description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HexagonStats"
-
-  /goals:
-    get:
-      operationId: listGoals
-      tags: [goals]
-      summary: List all goals for the user
-      responses:
-        "200":
-          description: Goals list
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Goal"
-    post:
-      operationId: createGoal
-      tags: [goals]
-      summary: Create a new goal
+                $ref: "#/components/schemas/GuildDetail"
+    patch:
+      operationId: updateGuild
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoalInput"
+              $ref: "#/components/schemas/GuildUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Guild"
+
+  /guilds/{id}/members:
+    get:
+      operationId: getGuildMembers
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GuildMember"
+    post:
+      operationId: joinGuild
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinGuildInput"
       responses:
         "201":
-          description: Goal created
+          description: Joined
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Goal"
+                $ref: "#/components/schemas/GuildMember"
 
-  /goals/{id}:
-    patch:
-      operationId: updateGoal
-      tags: [goals]
-      summary: Update a goal
+  /guilds/{id}/alliances:
+    get:
+      operationId: getGuildAlliances
+      tags: [guilds]
       parameters:
-        - in: path
-          name: id
+        - name: id
+          in: path
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alliance"
+    post:
+      operationId: proposeAlliance
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/GoalUpdate"
+              $ref: "#/components/schemas/AllianceInput"
       responses:
-        "200":
-          description: Updated goal
+        "201":
+          description: Proposed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Goal"
-    delete:
-      operationId: deleteGoal
-      tags: [goals]
-      summary: Delete a goal
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-      responses:
-        "204":
-          description: Deleted
+                $ref: "#/components/schemas/Alliance"
 
-  /rankings/weekly:
+  /guilds/{id}/stats:
     get:
-      operationId: getWeeklyRankings
+      operationId: getGuildStats
+      tags: [guilds]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildStats"
+
+  # ─── TERRITORIES ──────────────────────────────────────────────────────────
+  /territories:
+    get:
+      operationId: listTerritories
+      tags: [territories]
+      parameters:
+        - name: lat
+          in: query
+          schema: { type: number }
+        - name: lng
+          in: query
+          schema: { type: number }
+        - name: radius
+          in: query
+          schema: { type: number }
+        - name: guildId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Territory"
+
+  /territories/{hexId}:
+    get:
+      operationId: getTerritory
+      tags: [territories]
+      parameters:
+        - name: hexId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Territory"
+
+  /territories/{hexId}/capture:
+    post:
+      operationId: captureTerritory
+      tags: [territories]
+      parameters:
+        - name: hexId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaptureInput"
+      responses:
+        "200":
+          description: Captured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureResult"
+
+  /territories/summary:
+    get:
+      operationId: getTerritorySummary
+      tags: [territories]
+      summary: Territory overview stats
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerritorySummary"
+
+  # ─── WARS ─────────────────────────────────────────────────────────────────
+  /wars:
+    get:
+      operationId: listWars
+      tags: [wars]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, pending, ended] }
+        - name: guildId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/War"
+    post:
+      operationId: declareWar
+      tags: [wars]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarInput"
+      responses:
+        "201":
+          description: War declared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/War"
+
+  /wars/{id}:
+    get:
+      operationId: getWar
+      tags: [wars]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WarDetail"
+
+  /wars/{id}/surrender:
+    post:
+      operationId: surrenderWar
+      tags: [wars]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurrenderInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/War"
+
+  # ─── SEASONS ──────────────────────────────────────────────────────────────
+  /seasons:
+    get:
+      operationId: listSeasons
+      tags: [seasons]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Season"
+    post:
+      operationId: createSeason
+      tags: [seasons]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeasonInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Season"
+
+  /seasons/active:
+    get:
+      operationId: getActiveSeason
+      tags: [seasons]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeasonDetail"
+
+  /seasons/leaderboard:
+    get:
+      operationId: getSeasonLeaderboard
+      tags: [seasons]
+      parameters:
+        - name: seasonId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds] }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  # ─── MARKETPLACE ──────────────────────────────────────────────────────────
+  /marketplace/items:
+    get:
+      operationId: listMarketItems
+      tags: [marketplace]
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [skin, trail, badge, emote, frame, all] }
+        - name: rarity
+          in: query
+          schema: { type: string, enum: [common, rare, epic, legendary] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketItem"
+
+  /marketplace/items/{id}:
+    get:
+      operationId: getMarketItem
+      tags: [marketplace]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketItem"
+
+  /marketplace/purchase:
+    post:
+      operationId: purchaseItem
+      tags: [marketplace]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseResult"
+
+  /marketplace/inventory/{playerId}:
+    get:
+      operationId: getPlayerInventory
+      tags: [marketplace]
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  # ─── ACHIEVEMENTS ─────────────────────────────────────────────────────────
+  /achievements:
+    get:
+      operationId: listAchievements
+      tags: [achievements]
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Achievement"
+
+  /achievements/player/{playerId}:
+    get:
+      operationId: getPlayerAchievements
+      tags: [achievements]
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerAchievement"
+
+  # ─── EVENTS ───────────────────────────────────────────────────────────────
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, upcoming, ended] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameEvent"
+    post:
+      operationId: createEvent
+      tags: [events]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameEventInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameEvent"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameEventDetail"
+
+  /events/{id}/join:
+    post:
+      operationId: joinEvent
+      tags: [events]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinEventInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameEvent"
+
+  # ─── SOCIAL ───────────────────────────────────────────────────────────────
+  /social/feed:
+    get:
+      operationId: getSocialFeed
+      tags: [social]
+      parameters:
+        - name: playerId
+          in: query
+          schema: { type: integer }
+        - name: type
+          in: query
+          schema: { type: string, enum: [all, captures, wars, achievements, guild] }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, default: 0 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedPost"
+    post:
+      operationId: createFeedPost
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedPostInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedPost"
+
+  /social/feed/{id}/like:
+    post:
+      operationId: likePost
+      tags: [social]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LikeInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedPost"
+
+  # ─── RANKINGS ─────────────────────────────────────────────────────────────
+  /rankings/global:
+    get:
+      operationId: getGlobalRanking
       tags: [rankings]
-      summary: Get weekly leaderboard (top 50)
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
       responses:
         "200":
-          description: Weekly rankings
+          description: OK
           content:
             application/json:
               schema:
@@ -330,390 +840,1175 @@ paths:
                 items:
                   $ref: "#/components/schemas/RankingEntry"
 
-  /rankings/monthly:
+  /rankings/regional:
     get:
-      operationId: getMonthlyRankings
+      operationId: getRegionalRanking
       tags: [rankings]
-      summary: Get monthly leaderboard (top 50)
+      parameters:
+        - name: region
+          in: query
+          required: true
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
       responses:
         "200":
-          description: Monthly rankings
+          description: OK
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/RankingEntry"
+
+  /rankings/nearby:
+    get:
+      operationId: getNearbyRanking
+      tags: [rankings]
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: { type: number }
+        - name: lng
+          in: query
+          required: true
+          schema: { type: number }
+        - name: radiusKm
+          in: query
+          schema: { type: number, default: 10 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  # ─── NOTIFICATIONS ────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      parameters:
+        - name: playerId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{playerId}/read:
+    post:
+      operationId: markNotificationsRead
+      tags: [notifications]
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkReadInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkReadResult"
+
+  # ─── ANTI-CHEAT ───────────────────────────────────────────────────────────
+  /anticheat/report:
+    post:
+      operationId: reportSuspiciousActivity
+      tags: [anticheat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AntiCheatReport"
+      responses:
+        "200":
+          description: Reported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AntiCheatResult"
+
+  /anticheat/flags/{playerId}:
+    get:
+      operationId: getPlayerFlags
+      tags: [anticheat]
+      parameters:
+        - name: playerId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CheatFlag"
+
+  # ─── DASHBOARD (wow summary endpoints) ───────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [players]
+      summary: Player dashboard summary
+      parameters:
+        - name: playerId
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [players]
+      summary: Recent activity feed
+      parameters:
+        - name: playerId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/map-snapshot:
+    get:
+      operationId: getMapSnapshot
+      tags: [territories]
+      summary: Aggregated hex counts by guild for map overlay
+      parameters:
+        - name: lat
+          in: query
+          schema: { type: number }
+        - name: lng
+          in: query
+          schema: { type: number }
+        - name: zoom
+          in: query
+          schema: { type: integer, default: 10 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapSnapshot"
+
+  # ─── HISTORICAL RANKINGS ─────────────────────────────────────────────────
+  /rankings/history/player:
+    get:
+      operationId: getPlayerRankingHistory
+      tags: [rankings]
+      summary: Player ranking snapshots over time (weekly/monthly/alltime)
+      parameters:
+        - name: playerId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: periodType
+          in: query
+          schema: { type: string, enum: [week, month, alltime], default: week }
+        - name: category
+          in: query
+          schema: { type: string, enum: [global, city, neighborhood, guild, season], default: global }
+        - name: scopeValue
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 12 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingSnapshot"
+
+  /rankings/position:
+    get:
+      operationId: getPlayerPositionSummary
+      tags: [rankings]
+      summary: Current rank, previous rank, delta, and distance to Top 3
+      parameters:
+        - name: playerId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: category
+          in: query
+          schema: { type: string, enum: [global, city, neighborhood, guild, season], default: global }
+        - name: scopeValue
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PositionSummary"
+
+  /rankings/top3:
+    get:
+      operationId: getTop3Leaders
+      tags: [rankings]
+      summary: Top 3 leaders with medals, trophies, and titles
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string, enum: [global, city, neighborhood, guild, season], default: global }
+        - name: scopeValue
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Top3Result"
+
+  /rankings/territory-history:
+    get:
+      operationId: getTerritoryDominationHistory
+      tags: [rankings]
+      summary: Full domination history for a territory hex
+      parameters:
+        - name: hexId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TerritoryDominationRecord"
+
+  /rankings/city:
+    get:
+      operationId: getCityRanking
+      tags: [rankings]
+      summary: Ranking filtered by city
+      parameters:
+        - name: city
+          in: query
+          required: true
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  /rankings/neighborhood:
+    get:
+      operationId: getNeighborhoodRanking
+      tags: [rankings]
+      summary: Ranking filtered by neighborhood
+      parameters:
+        - name: neighborhood
+          in: query
+          required: true
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  /rankings/prestige:
+    get:
+      operationId: getPrestigeBoard
+      tags: [rankings]
+      summary: All-time prestige board with titles and medals
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string, enum: [players, guilds], default: players }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 100 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PrestigeEntry"
 
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
 
-    Profile:
+    # ─── PLAYER ─────────────────────────────────────────────────────────────
+    Player:
+      type: object
+      required: [id, username, level, xp, totalDistanceKm, hexesCaptured, rank, guildId, avatarUrl, skinId, region, isOnline, createdAt]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        level: { type: integer }
+        xp: { type: integer }
+        totalDistanceKm: { type: number }
+        hexesCaptured: { type: integer }
+        hexesOwned: { type: integer }
+        rank: { type: integer }
+        guildId: { type: ["integer", "null"] }
+        guildName: { type: ["string", "null"] }
+        avatarUrl: { type: ["string", "null"] }
+        skinId: { type: ["integer", "null"] }
+        region: { type: string }
+        city: { type: ["string", "null"] }
+        isOnline: { type: boolean }
+        coins: { type: integer }
+        premiumCoins: { type: integer }
+        createdAt: { type: string }
+
+    PlayerInput:
+      type: object
+      required: [username, region]
+      properties:
+        username: { type: string, minLength: 3 }
+        region: { type: string }
+        city: { type: string }
+        avatarUrl: { type: string }
+
+    PlayerUpdate:
       type: object
       properties:
-        id:
-          type: integer
-        username:
-          type: string
-        display_name:
-          type: string
-        bio:
-          type: ["string", "null"]
-        avatar_url:
-          type: ["string", "null"]
-        total_distance_km:
-          type: number
-        total_runs:
-          type: integer
-        total_time_seconds:
-          type: integer
-        level:
-          type: integer
-        xp:
-          type: integer
-        rank:
-          type: string
-        hexagons_captured:
-          type: integer
-        hexagons_owned:
-          type: integer
-        created_at:
-          type: string
-      required:
-        - id
-        - username
-        - display_name
-        - total_distance_km
-        - total_runs
-        - total_time_seconds
-        - level
-        - xp
-        - rank
-        - hexagons_captured
-        - hexagons_owned
-        - created_at
+        username: { type: string }
+        avatarUrl: { type: string }
+        skinId: { type: integer }
+        region: { type: string }
+        city: { type: string }
 
-    ProfileInput:
+    PlayerStats:
+      type: object
+      required: [playerId, totalSessions, totalDistanceKm, hexesCaptured, hexesLost, invasionsLaunched, invasionsRepelled, warWins, warLosses, achievementsUnlocked, daysPlayed]
+      properties:
+        playerId: { type: integer }
+        totalSessions: { type: integer }
+        totalDistanceKm: { type: number }
+        hexesCaptured: { type: integer }
+        hexesLost: { type: integer }
+        invasionsLaunched: { type: integer }
+        invasionsRepelled: { type: integer }
+        warWins: { type: integer }
+        warLosses: { type: integer }
+        achievementsUnlocked: { type: integer }
+        daysPlayed: { type: integer }
+        currentStreak: { type: integer }
+        longestStreak: { type: integer }
+        avgSpeedKmh: { type: number }
+        topSpeedKmh: { type: number }
+
+    LocationUpdate:
+      type: object
+      required: [playerId, lat, lng, speedKmh, accuracyM]
+      properties:
+        playerId: { type: integer }
+        lat: { type: number }
+        lng: { type: number }
+        speedKmh: { type: number }
+        accuracyM: { type: number }
+        heading: { type: number }
+
+    LocationResult:
+      type: object
+      required: [hexId, isNewCapture, xpGained, distanceAddedKm]
+      properties:
+        hexId: { type: string }
+        isNewCapture: { type: boolean }
+        xpGained: { type: integer }
+        distanceAddedKm: { type: number }
+        levelUp: { type: boolean }
+        newLevel: { type: ["integer", "null"] }
+        flagged: { type: boolean }
+        flagReason: { type: ["string", "null"] }
+
+    # ─── GUILD ──────────────────────────────────────────────────────────────
+    Guild:
+      type: object
+      required: [id, name, tag, emblem, region, memberCount, hexesOwned, totalXp, rank, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        tag: { type: string }
+        emblem: { type: string }
+        region: { type: string }
+        city: { type: ["string", "null"] }
+        memberCount: { type: integer }
+        hexesOwned: { type: integer }
+        totalXp: { type: integer }
+        rank: { type: integer }
+        level: { type: integer }
+        isRecruiting: { type: boolean }
+        description: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    GuildDetail:
+      allOf:
+        - $ref: "#/components/schemas/Guild"
+        - type: object
+          properties:
+            members:
+              type: array
+              items:
+                $ref: "#/components/schemas/GuildMember"
+            alliances:
+              type: array
+              items:
+                $ref: "#/components/schemas/Alliance"
+            activeWars:
+              type: array
+              items:
+                $ref: "#/components/schemas/War"
+
+    GuildInput:
+      type: object
+      required: [name, tag, region]
+      properties:
+        name: { type: string, minLength: 3 }
+        tag: { type: string, minLength: 2, maxLength: 5 }
+        region: { type: string }
+        city: { type: string }
+        description: { type: string }
+        emblem: { type: string }
+        isRecruiting: { type: boolean }
+        founderId: { type: integer }
+
+    GuildUpdate:
       type: object
       properties:
-        username:
-          type: string
-        display_name:
-          type: string
-        bio:
-          type: string
-        avatar_url:
-          type: string
+        name: { type: string }
+        description: { type: string }
+        emblem: { type: string }
+        isRecruiting: { type: boolean }
 
-    Run:
+    GuildMember:
       type: object
+      required: [id, playerId, guildId, username, role, joinedAt, contributionXp]
       properties:
-        id:
-          type: integer
-        user_id:
-          type: integer
-        status:
-          type: string
-          enum: [active, paused, completed]
-        started_at:
-          type: string
-        ended_at:
-          type: ["string", "null"]
-        distance_km:
-          type: number
-        duration_seconds:
-          type: integer
-        avg_pace_seconds_per_km:
-          type: ["integer", "null"]
-        avg_speed_kmh:
-          type: ["number", "null"]
-        calories:
-          type: ["integer", "null"]
-        route_points:
-          type: array
-          items:
-            $ref: "#/components/schemas/RoutePoint"
-        hexagons_captured:
-          type: integer
-        notes:
-          type: ["string", "null"]
-      required:
-        - id
-        - user_id
-        - status
-        - started_at
-        - distance_km
-        - duration_seconds
-        - hexagons_captured
+        id: { type: integer }
+        playerId: { type: integer }
+        guildId: { type: integer }
+        username: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        role: { type: string, enum: [leader, officer, member] }
+        joinedAt: { type: string }
+        contributionXp: { type: integer }
+        isOnline: { type: boolean }
 
-    RoutePoint:
+    JoinGuildInput:
       type: object
+      required: [playerId]
       properties:
-        lat:
-          type: number
-        lng:
-          type: number
-        timestamp:
-          type: string
-        altitude:
-          type: ["number", "null"]
-      required:
-        - lat
-        - lng
-        - timestamp
+        playerId: { type: integer }
 
-    RunInput:
+    Alliance:
       type: object
+      required: [id, guildId, alliedGuildId, alliedGuildName, status, proposedAt]
       properties:
-        started_at:
-          type: string
-        notes:
-          type: string
+        id: { type: integer }
+        guildId: { type: integer }
+        alliedGuildId: { type: integer }
+        alliedGuildName: { type: string }
+        alliedGuildTag: { type: string }
+        status: { type: string, enum: [pending, active, dissolved] }
+        proposedAt: { type: string }
+        acceptedAt: { type: ["string", "null"] }
 
-    RunUpdate:
+    AllianceInput:
       type: object
+      required: [targetGuildId, proposingPlayerId]
       properties:
-        status:
-          type: string
-          enum: [active, paused, completed]
-        ended_at:
-          type: string
-        distance_km:
-          type: number
-        duration_seconds:
-          type: integer
-        avg_pace_seconds_per_km:
-          type: integer
-        avg_speed_kmh:
-          type: number
-        calories:
-          type: integer
-        route_points:
-          type: array
-          items:
-            $ref: "#/components/schemas/RoutePoint"
-        hexagons_captured:
-          type: integer
-        notes:
-          type: string
+        targetGuildId: { type: integer }
+        proposingPlayerId: { type: integer }
+        message: { type: string }
 
-    RunSummary:
+    GuildStats:
       type: object
+      required: [guildId, totalCaptures, totalDistanceKm, warsWon, warsLost, hexesPeak, activeDays]
       properties:
-        total_runs:
-          type: integer
-        total_distance_km:
-          type: number
-        total_time_seconds:
-          type: integer
-        avg_pace_seconds_per_km:
-          type: ["integer", "null"]
-        current_streak_days:
-          type: integer
-        longest_run_km:
-          type: number
-        best_pace_seconds_per_km:
-          type: ["integer", "null"]
-        this_week_distance_km:
-          type: number
-        this_week_runs:
-          type: integer
-      required:
-        - total_runs
-        - total_distance_km
-        - total_time_seconds
-        - current_streak_days
-        - longest_run_km
-        - this_week_distance_km
-        - this_week_runs
+        guildId: { type: integer }
+        totalCaptures: { type: integer }
+        totalDistanceKm: { type: number }
+        warsWon: { type: integer }
+        warsLost: { type: integer }
+        hexesPeak: { type: integer }
+        activeDays: { type: integer }
+        weeklyXp: { type: integer }
+        regionsDominated: { type: integer }
 
-    WeeklyStat:
+    # ─── TERRITORY ──────────────────────────────────────────────────────────
+    Territory:
       type: object
+      required: [hexId, ownerId, ownerType, capturedAt, level, xpValue, lat, lng]
       properties:
-        week_start:
-          type: string
-        distance_km:
-          type: number
-        runs:
-          type: integer
-        time_seconds:
-          type: integer
-      required:
-        - week_start
-        - distance_km
-        - runs
-        - time_seconds
+        hexId: { type: string }
+        ownerId: { type: ["integer", "null"] }
+        ownerType: { type: string, enum: [player, guild, neutral] }
+        ownerName: { type: ["string", "null"] }
+        ownerColor: { type: ["string", "null"] }
+        capturedAt: { type: ["string", "null"] }
+        level: { type: integer }
+        xpValue: { type: integer }
+        isUnderSiege: { type: boolean }
+        lat: { type: number }
+        lng: { type: number }
+        neighborhood: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
 
-    Hexagon:
+    CaptureInput:
       type: object
+      required: [playerId, lat, lng]
       properties:
-        id:
-          type: integer
-        h3_index:
-          type: string
-        user_id:
-          type: integer
-        run_id:
-          type: ["integer", "null"]
-        captured_at:
-          type: string
-        center_lat:
-          type: number
-        center_lng:
-          type: number
-      required:
-        - id
-        - h3_index
-        - user_id
-        - captured_at
-        - center_lat
-        - center_lng
+        playerId: { type: integer }
+        lat: { type: number }
+        lng: { type: number }
 
-    HexagonCapture:
+    CaptureResult:
       type: object
+      required: [success, hexId, xpGained, previousOwner, newOwner]
       properties:
-        run_id:
-          type: integer
-        hexagons:
+        success: { type: boolean }
+        hexId: { type: string }
+        xpGained: { type: integer }
+        previousOwner: { type: ["string", "null"] }
+        newOwner: { type: string }
+        warTriggered: { type: boolean }
+        message: { type: string }
+
+    TerritorySummary:
+      type: object
+      required: [totalHexes, capturedHexes, neutralHexes, topGuild, topPlayer]
+      properties:
+        totalHexes: { type: integer }
+        capturedHexes: { type: integer }
+        neutralHexes: { type: integer }
+        topGuild: { type: string }
+        topPlayer: { type: string }
+        byGuild:
           type: array
           items:
             type: object
+            required: [guildId, guildName, hexCount, color]
             properties:
-              h3_index:
-                type: string
-              center_lat:
-                type: number
-              center_lng:
-                type: number
-            required:
-              - h3_index
-              - center_lat
-              - center_lng
-      required:
-        - hexagons
+              guildId: { type: integer }
+              guildName: { type: string }
+              hexCount: { type: integer }
+              color: { type: string }
 
-    HexagonStats:
+    # ─── WAR ────────────────────────────────────────────────────────────────
+    War:
       type: object
+      required: [id, attackerGuildId, defenderGuildId, attackerName, defenderName, status, startedAt, region]
       properties:
-        total_captured:
-          type: integer
-        unique_hexagons:
-          type: integer
-        area_covered_km2:
-          type: number
-        most_recent_capture:
-          type: ["string", "null"]
-      required:
-        - total_captured
-        - unique_hexagons
-        - area_covered_km2
+        id: { type: integer }
+        attackerGuildId: { type: integer }
+        defenderGuildId: { type: integer }
+        attackerName: { type: string }
+        defenderName: { type: string }
+        attackerScore: { type: integer }
+        defenderScore: { type: integer }
+        status: { type: string, enum: [pending, active, ended] }
+        startedAt: { type: string }
+        endedAt: { type: ["string", "null"] }
+        winnerId: { type: ["integer", "null"] }
+        region: { type: string }
+        hexesAtStake: { type: integer }
 
-    Goal:
+    WarDetail:
+      allOf:
+        - $ref: "#/components/schemas/War"
+        - type: object
+          properties:
+            battleLog:
+              type: array
+              items:
+                type: object
+                required: [ts, event, actor]
+                properties:
+                  ts: { type: string }
+                  event: { type: string }
+                  actor: { type: string }
+                  hexId: { type: ["string", "null"] }
+
+    WarInput:
       type: object
+      required: [attackerGuildId, defenderGuildId, region]
       properties:
-        id:
-          type: integer
-        user_id:
-          type: integer
-        type:
-          type: string
-          enum: [distance, runs, time, hexagons, streak]
-        period:
-          type: string
-          enum: [daily, weekly, monthly, custom]
-        target_value:
-          type: number
-        current_value:
-          type: number
-        unit:
-          type: string
-        title:
-          type: string
-        status:
-          type: string
-          enum: [active, completed, failed]
-        deadline:
-          type: ["string", "null"]
-        created_at:
-          type: string
-      required:
-        - id
-        - user_id
-        - type
-        - period
-        - target_value
-        - current_value
-        - unit
-        - title
-        - status
-        - created_at
+        attackerGuildId: { type: integer }
+        defenderGuildId: { type: integer }
+        region: { type: string }
+        hexesAtStake: { type: integer }
 
-    GoalInput:
+    SurrenderInput:
       type: object
+      required: [guildId]
       properties:
-        type:
-          type: string
-          enum: [distance, runs, time, hexagons, streak]
-        period:
-          type: string
-          enum: [daily, weekly, monthly, custom]
-        target_value:
-          type: number
-        unit:
-          type: string
-        title:
-          type: string
-        deadline:
-          type: string
-      required:
-        - type
-        - period
-        - target_value
-        - unit
-        - title
+        guildId: { type: integer }
 
-    GoalUpdate:
+    # ─── SEASON ─────────────────────────────────────────────────────────────
+    Season:
       type: object
+      required: [id, name, number, status, startDate, endDate]
       properties:
-        current_value:
-          type: number
-        status:
-          type: string
-          enum: [active, completed, failed]
-        target_value:
-          type: number
+        id: { type: integer }
+        name: { type: string }
+        number: { type: integer }
+        status: { type: string, enum: [upcoming, active, ended] }
+        startDate: { type: string }
+        endDate: { type: string }
+        resetType: { type: string, enum: [full, partial, none] }
+        rewards: { type: ["string", "null"] }
 
+    SeasonDetail:
+      allOf:
+        - $ref: "#/components/schemas/Season"
+        - type: object
+          properties:
+            topPlayers:
+              type: array
+              items:
+                $ref: "#/components/schemas/LeaderboardEntry"
+            topGuilds:
+              type: array
+              items:
+                $ref: "#/components/schemas/LeaderboardEntry"
+            daysRemaining: { type: integer }
+            progressPercent: { type: number }
+
+    SeasonInput:
+      type: object
+      required: [name, number, startDate, endDate, resetType]
+      properties:
+        name: { type: string }
+        number: { type: integer }
+        startDate: { type: string }
+        endDate: { type: string }
+        resetType: { type: string, enum: [full, partial, none] }
+        rewards: { type: string }
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, id, name, score, type]
+      properties:
+        rank: { type: integer }
+        id: { type: integer }
+        name: { type: string }
+        score: { type: integer }
+        type: { type: string, enum: [player, guild] }
+        avatarUrl: { type: ["string", "null"] }
+        region: { type: ["string", "null"] }
+        delta: { type: ["integer", "null"] }
+
+    # ─── MARKETPLACE ────────────────────────────────────────────────────────
+    MarketItem:
+      type: object
+      required: [id, name, category, rarity, description, priceCoins, pricePremium, imageUrl, isAvailable]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        category: { type: string, enum: [skin, trail, badge, emote, frame] }
+        rarity: { type: string, enum: [common, rare, epic, legendary] }
+        description: { type: string }
+        priceCoins: { type: ["integer", "null"] }
+        pricePremium: { type: ["integer", "null"] }
+        imageUrl: { type: string }
+        previewUrl: { type: ["string", "null"] }
+        isAvailable: { type: boolean }
+        isSeasonal: { type: boolean }
+        isLimitedEdition: { type: boolean }
+        ownedCount: { type: integer }
+
+    PurchaseInput:
+      type: object
+      required: [playerId, itemId, currency]
+      properties:
+        playerId: { type: integer }
+        itemId: { type: integer }
+        currency: { type: string, enum: [coins, premium] }
+
+    PurchaseResult:
+      type: object
+      required: [success, itemId, itemName, coinsSpent, premiumSpent, newBalance]
+      properties:
+        success: { type: boolean }
+        itemId: { type: integer }
+        itemName: { type: string }
+        coinsSpent: { type: integer }
+        premiumSpent: { type: integer }
+        newBalance: { type: integer }
+        message: { type: string }
+
+    InventoryItem:
+      type: object
+      required: [id, playerId, itemId, itemName, category, rarity, imageUrl, equippedAt, acquiredAt]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        itemId: { type: integer }
+        itemName: { type: string }
+        category: { type: string }
+        rarity: { type: string }
+        imageUrl: { type: string }
+        equippedAt: { type: ["string", "null"] }
+        acquiredAt: { type: string }
+
+    # ─── ACHIEVEMENT ────────────────────────────────────────────────────────
+    Achievement:
+      type: object
+      required: [id, name, description, category, icon, xpReward, rarity]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [distance, capture, war, social, season, special] }
+        icon: { type: string }
+        xpReward: { type: integer }
+        coinReward: { type: integer }
+        rarity: { type: string, enum: [common, rare, epic, legendary] }
+        isSecret: { type: boolean }
+        totalEarned: { type: integer }
+
+    PlayerAchievement:
+      type: object
+      required: [id, playerId, achievementId, achievementName, category, icon, rarity, unlockedAt, xpGranted]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        achievementId: { type: integer }
+        achievementName: { type: string }
+        description: { type: string }
+        category: { type: string }
+        icon: { type: string }
+        rarity: { type: string }
+        unlockedAt: { type: string }
+        xpGranted: { type: integer }
+
+    # ─── EVENTS ─────────────────────────────────────────────────────────────
+    GameEvent:
+      type: object
+      required: [id, name, type, status, description, startAt, endAt, participantCount, reward]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string, enum: [territory_rush, speed_run, guild_siege, capture_blitz, global_invasion] }
+        status: { type: string, enum: [upcoming, active, ended] }
+        description: { type: string }
+        startAt: { type: string }
+        endAt: { type: string }
+        participantCount: { type: integer }
+        reward: { type: string }
+        bannerUrl: { type: ["string", "null"] }
+        targetRegion: { type: ["string", "null"] }
+        bonusMultiplier: { type: number }
+
+    GameEventDetail:
+      allOf:
+        - $ref: "#/components/schemas/GameEvent"
+        - type: object
+          properties:
+            objectives:
+              type: array
+              items:
+                type: object
+                required: [label, current, target, completed]
+                properties:
+                  label: { type: string }
+                  current: { type: integer }
+                  target: { type: integer }
+                  completed: { type: boolean }
+            topParticipants:
+              type: array
+              items:
+                $ref: "#/components/schemas/LeaderboardEntry"
+
+    GameEventInput:
+      type: object
+      required: [name, type, description, startAt, endAt, reward]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [territory_rush, speed_run, guild_siege, capture_blitz, global_invasion] }
+        description: { type: string }
+        startAt: { type: string }
+        endAt: { type: string }
+        reward: { type: string }
+        bannerUrl: { type: string }
+        targetRegion: { type: string }
+        bonusMultiplier: { type: number }
+
+    JoinEventInput:
+      type: object
+      required: [playerId]
+      properties:
+        playerId: { type: integer }
+
+    # ─── SOCIAL ─────────────────────────────────────────────────────────────
+    FeedPost:
+      type: object
+      required: [id, playerId, playerName, type, content, likes, createdAt]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        playerName: { type: string }
+        playerAvatarUrl: { type: ["string", "null"] }
+        guildName: { type: ["string", "null"] }
+        type: { type: string, enum: [capture, war_start, war_end, achievement, level_up, guild_join, event_win] }
+        content: { type: string }
+        hexId: { type: ["string", "null"] }
+        metadata: { type: ["string", "null"] }
+        likes: { type: integer }
+        createdAt: { type: string }
+
+    FeedPostInput:
+      type: object
+      required: [playerId, type, content]
+      properties:
+        playerId: { type: integer }
+        type: { type: string, enum: [capture, war_start, war_end, achievement, level_up, guild_join, event_win] }
+        content: { type: string }
+        hexId: { type: string }
+        metadata: { type: string }
+
+    LikeInput:
+      type: object
+      required: [playerId]
+      properties:
+        playerId: { type: integer }
+
+    # ─── RANKING ────────────────────────────────────────────────────────────
     RankingEntry:
       type: object
+      required: [rank, id, name, score, level, hexesOwned, region]
       properties:
-        rank:
-          type: integer
-        user_id:
-          type: integer
-        display_name:
-          type: string
-        avatar_url:
-          type: ["string", "null"]
-        total_distance_km:
-          type: number
-        total_runs:
-          type: integer
-        total_time_seconds:
-          type: integer
-        hexagons_captured:
-          type: integer
-      required:
-        - rank
-        - user_id
-        - display_name
-        - total_distance_km
-        - total_runs
-        - total_time_seconds
-        - hexagons_captured
+        rank: { type: integer }
+        id: { type: integer }
+        name: { type: string }
+        score: { type: integer }
+        level: { type: integer }
+        hexesOwned: { type: integer }
+        region: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        guildName: { type: ["string", "null"] }
+        badge: { type: ["string", "null"] }
+        deltaRank: { type: ["integer", "null"] }
+
+    # ─── NOTIFICATIONS ──────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, playerId, type, title, body, isRead, createdAt]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        type: { type: string, enum: [war_declared, hex_captured, alliance_proposed, event_start, achievement_unlocked, level_up, guild_invite] }
+        title: { type: string }
+        body: { type: string }
+        isRead: { type: boolean }
+        relatedId: { type: ["integer", "null"] }
+        createdAt: { type: string }
+
+    MarkReadInput:
+      type: object
+      required: [notificationIds]
+      properties:
+        notificationIds:
+          type: array
+          items:
+            type: integer
+
+    MarkReadResult:
+      type: object
+      required: [updatedCount]
+      properties:
+        updatedCount: { type: integer }
+
+    # ─── ANTI-CHEAT ─────────────────────────────────────────────────────────
+    AntiCheatReport:
+      type: object
+      required: [playerId, type, lat, lng, speedKmh, timestamp]
+      properties:
+        playerId: { type: integer }
+        type: { type: string, enum: [gps_spoof, teleport, impossible_speed, abnormal_pattern] }
+        lat: { type: number }
+        lng: { type: number }
+        speedKmh: { type: number }
+        accuracyM: { type: number }
+        timestamp: { type: string }
+        prevLat: { type: ["number", "null"] }
+        prevLng: { type: ["number", "null"] }
+        prevTimestamp: { type: ["string", "null"] }
+
+    AntiCheatResult:
+      type: object
+      required: [flagged, reason, actionTaken]
+      properties:
+        flagged: { type: boolean }
+        reason: { type: ["string", "null"] }
+        actionTaken: { type: string, enum: [none, warned, blocked, banned] }
+        severity: { type: string, enum: [low, medium, high, critical] }
+
+    CheatFlag:
+      type: object
+      required: [id, playerId, type, severity, detectedAt, resolved]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        type: { type: string }
+        severity: { type: string }
+        detectedAt: { type: string }
+        resolved: { type: boolean }
+        details: { type: ["string", "null"] }
+
+    # ─── DASHBOARD ──────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required: [player, hexesOwnedNow, xpToNextLevel, seasonRank, guildRank, activeWarCount, unreadNotifications, activeBonusEvent]
+      properties:
+        player:
+          $ref: "#/components/schemas/Player"
+        hexesOwnedNow: { type: integer }
+        xpToNextLevel: { type: integer }
+        seasonRank: { type: ["integer", "null"] }
+        guildRank: { type: ["integer", "null"] }
+        activeWarCount: { type: integer }
+        unreadNotifications: { type: integer }
+        activeBonusEvent: { type: ["string", "null"] }
+        weeklyDistanceKm: { type: number }
+        weeklyHexesCaptured: { type: integer }
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, xpGained, timestamp]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [capture, war, achievement, level_up, event, purchase] }
+        description: { type: string }
+        xpGained: { type: integer }
+        hexId: { type: ["string", "null"] }
+        timestamp: { type: string }
+
+    MapSnapshot:
+      type: object
+      required: [totalVisible, guildHexCounts, neutralCount, hotspots]
+      properties:
+        totalVisible: { type: integer }
+        neutralCount: { type: integer }
+        guildHexCounts:
+          type: array
+          items:
+            type: object
+            required: [guildId, guildName, color, count]
+            properties:
+              guildId: { type: integer }
+              guildName: { type: string }
+              color: { type: string }
+              count: { type: integer }
+        hotspots:
+          type: array
+          items:
+            type: object
+            required: [lat, lng, intensity]
+            properties:
+              lat: { type: number }
+              lng: { type: number }
+              intensity: { type: number }
+
+    # ─── HISTORICAL RANKING SCHEMAS ─────────────────────────────────────────
+    RankingSnapshot:
+      type: object
+      required: [id, playerId, periodType, periodKey, category, rank, score, hexesOwned, recordedAt]
+      properties:
+        id: { type: integer }
+        playerId: { type: integer }
+        guildId: { type: ["integer", "null"] }
+        periodType: { type: string, enum: [week, month, alltime] }
+        periodKey: { type: string }
+        category: { type: string, enum: [global, city, neighborhood, guild, season] }
+        scopeValue: { type: ["string", "null"] }
+        rank: { type: integer }
+        score: { type: integer }
+        hexesOwned: { type: integer }
+        distanceKm: { type: number }
+        recordedAt: { type: string }
+        medalType: { type: ["string", "null"] }
+
+    PositionSummary:
+      type: object
+      required: [playerId, playerName, currentRank, previousRank, delta, distanceToTop3, category, medal, title, percentile]
+      properties:
+        playerId: { type: integer }
+        playerName: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        currentRank: { type: integer }
+        previousRank: { type: ["integer", "null"] }
+        delta: { type: ["integer", "null"] }
+        deltaDirection: { type: string, enum: [up, down, same, new] }
+        distanceToTop3: { type: ["integer", "null"] }
+        scoreToTop3: { type: ["integer", "null"] }
+        category: { type: string }
+        scopeValue: { type: ["string", "null"] }
+        medal: { type: ["string", "null"] }
+        title: { type: ["string", "null"] }
+        percentile: { type: number }
+        currentScore: { type: integer }
+        previousScore: { type: ["integer", "null"] }
+        scoreDelta: { type: ["integer", "null"] }
+        top3Names:
+          type: array
+          items: { type: string }
+
+    Top3Result:
+      type: object
+      required: [category, scopeValue, type, leaders, updatedAt]
+      properties:
+        category: { type: string }
+        scopeValue: { type: ["string", "null"] }
+        type: { type: string, enum: [players, guilds] }
+        updatedAt: { type: string }
+        leaders:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderPodium"
+
+    LeaderPodium:
+      type: object
+      required: [rank, id, name, score, hexesOwned, medal, title, region, avatarUrl]
+      properties:
+        rank: { type: integer }
+        id: { type: integer }
+        name: { type: string }
+        score: { type: integer }
+        hexesOwned: { type: integer }
+        distanceKm: { type: number }
+        medal: { type: string, enum: [gold, silver, bronze] }
+        title: { type: string }
+        region: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        weeklyChange: { type: ["integer", "null"] }
+        streak: { type: ["integer", "null"] }
+        trophyCount: { type: integer }
+        dominationWeeks: { type: integer }
+
+    TerritoryDominationRecord:
+      type: object
+      required: [id, hexId, ownerName, ownerType, ownedFrom, hexLevel, xpAccumulated]
+      properties:
+        id: { type: integer }
+        hexId: { type: string }
+        ownerId: { type: ["integer", "null"] }
+        guildId: { type: ["integer", "null"] }
+        ownerName: { type: string }
+        ownerType: { type: string, enum: [player, guild] }
+        ownerColor: { type: ["string", "null"] }
+        ownedFrom: { type: string }
+        ownedUntil: { type: ["string", "null"] }
+        daysHeld: { type: ["integer", "null"] }
+        hexLevel: { type: integer }
+        xpAccumulated: { type: integer }
+        captureTitle: { type: ["string", "null"] }
+        isAllTime: { type: boolean }
+
+    PrestigeEntry:
+      type: object
+      required: [rank, id, name, prestigeScore, title, medal, trophyCount, hexesPeak, dominationWeeks, region]
+      properties:
+        rank: { type: integer }
+        id: { type: integer }
+        name: { type: string }
+        avatarUrl: { type: ["string", "null"] }
+        prestigeScore: { type: integer }
+        title: { type: string }
+        badge: { type: ["string", "null"] }
+        medal: { type: ["string", "null"] }
+        trophyCount: { type: integer }
+        hexesPeak: { type: integer }
+        dominationWeeks: { type: integer }
+        region: { type: string }
+        city: { type: ["string", "null"] }
+        guildName: { type: ["string", "null"] }
+        seasonWins: { type: integer }
+        warWins: { type: integer }
