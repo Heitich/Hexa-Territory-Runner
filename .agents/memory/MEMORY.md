@@ -1,1 +1,3 @@
-- [HexaGoRun architecture](hexagorun-architecture.md) — GPS fitness PWA with H3 hexagon territory; single user (userId=1); profile auto-creates on first GET.
+- [Seed idempotency](seed-idempotency.md) — use TRUNCATE RESTART IDENTITY CASCADE (not DELETE) so serial IDs reset to 1 on re-seed.
+- [Route aliases for Orval hooks](route-aliases.md) — generated hooks call specific paths (e.g. /rankings/global, /seasons/active, /social/feed); always add aliases to routes.
+- [Orval TS2308 collision rule](orval-collision.md) — operations with BOTH path params AND query params cause TS2308; use only one type per operation in OpenAPI spec.

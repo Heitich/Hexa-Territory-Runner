@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Call of Running"
+version = "1.0.0"
+id = "artifacts/call-of-running"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23875
+
+[services.development]
+run = "pnpm --filter @workspace/call-of-running run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/call-of-running", "run", "build" ]
+publicDir = "artifacts/call-of-running/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23875"
+BASE_PATH = "/"
