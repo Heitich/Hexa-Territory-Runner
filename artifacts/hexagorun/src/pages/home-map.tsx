@@ -1,12 +1,12 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { MapContainer, TileLayer, Polygon, useMapEvents } from "react-leaflet";
+import MapLibreMap, { type HexFeature } from "@/components/maplibre-map";
 import { latLngToCell, cellToBoundary, gridDisk } from "h3-js";
-import { useListHexagons } from "@workspace/api-client-react";
-import { Play, Hexagon, TrendingUp, Shield, Swords, ChevronUp, X } from "lucide-react";
+import { Play, Hexagon, Shield, Swords, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BASE_LAT, BASE_LNG, HEX_COLORS, HEX_STATE_LABELS, type HexState, getRank, xpProgress } from "@/lib/game";
-import { useGetProfile } from "@workspace/api-client-react";
+import { supabase } from "@/lib/supabase";
+import type { Database } from "@/lib/database.types";
 
 const RES = 10;
 const GRID_RADIUS = 6;
@@ -35,20 +35,6 @@ function generateHexGrid(lat: number, lng: number, ownedSet: Set<string>) {
   });
 }
 
-function MapClickHandler({ onHexClick, hexes }: {
-  onHexClick: (hex: ReturnType<typeof generateHexGrid>[0]) => void;
-  hexes: ReturnType<typeof generateHexGrid>;
-}) {
-  useMapEvents({
-    click(e) {
-      const clicked = latLngToCell(e.latlng.lat, e.latlng.lng, RES);
-      const h = hexes.find(x => x.cell === clicked);
-      if (h) onHexClick(h);
-    },
-  });
-  return null;
-}
-
 interface HexInfo {
   cell: string;
   state: HexState;
@@ -59,12 +45,21 @@ const STRENGTH: Record<HexState, number> = { own: 82, rival: 67, contested: 45, 
 const HASH_STR = (s: string) => s.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
 
 export default function HomeMapPage() {
-  const { data: ownedHexes } = useListHexagons();
-  const { data: profile } = useGetProfile();
   const [selectedHex, setSelectedHex] = useState<HexInfo | null>(null);
   const [mapCenter] = useState<[number, number]>([BASE_LAT, BASE_LNG]);
+  const [ownedHexes, setOwnedHexes] = useState<Array<Pick<Database["public"]["Tables"]["hexagons"]["Row"], "h3_index" | "owner_id">>>([]);
+  const [profile, setProfile] = useState<Database["public"]["Tables"]["profiles"]["Row"] | null>(null);
 
-  const ownedSet = new Set((ownedHexes ?? []).map(h => h.h3_index));
+  useEffect(() => {
+    supabase.from("hexagons").select("h3_index, owner_id").then(({ data }) => {
+      setOwnedHexes(data ?? []);
+    });
+    supabase.from("profiles").select("*").eq("username", "runner").single().then(({ data }) => {
+      setProfile(data);
+    });
+  }, []);
+
+  const ownedSet = new Set(ownedHexes.filter(h => h.owner_id === profile?.id).map(h => h.h3_index));
   const hexes = generateHexGrid(mapCenter[0], mapCenter[1], ownedSet);
 
   const ownCount = hexes.filter(h => h.state === "own").length;
@@ -78,29 +73,12 @@ export default function HomeMapPage() {
     <div className="fixed inset-0 bg-background flex flex-col overflow-hidden">
       {/* Map */}
       <div className="flex-1 relative scanlines">
-        <MapContainer
+        <MapLibreMap
           center={mapCenter}
           zoom={15}
-          className="h-full w-full"
-          zoomControl={false}
-          attributionControl={false}
-        >
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          <MapClickHandler onHexClick={setSelectedHex} hexes={hexes} />
-          {hexes.map(({ cell, state, boundary }) => (
-            <Polygon
-              key={cell}
-              positions={boundary}
-              pathOptions={{
-                color: HEX_COLORS[state].stroke,
-                fillColor: HEX_COLORS[state].fill,
-                fillOpacity: HEX_COLORS[state].fillOpacity,
-                weight: state === "own" ? 1.5 : 1,
-              }}
-              eventHandlers={{ click: () => setSelectedHex({ cell, state, center: boundary[0] }) }}
-            />
-          ))}
-        </MapContainer>
+          hexes={hexes}
+          onHexClick={(h: HexFeature) => setSelectedHex({ cell: h.cell, state: h.state, center: h.boundary[0] })}
+        />
 
         {/* Top HUD */}
         <div className="absolute top-0 left-0 right-0 z-[1000] px-4 pt-12 pb-3">
